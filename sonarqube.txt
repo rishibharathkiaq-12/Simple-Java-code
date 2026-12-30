@@ -1,0 +1,33 @@
+pipeline {
+  agent any
+  stages {
+    stage('Code') {
+      steps {
+        deleteDir()
+        sh 'git clone https://github.com/rishibharathkiaq-12/Simple-Java-code.git .'
+      }
+    }
+    stage('Build') {
+      steps { sh 'cp "Java code" Main.java && mkdir -p classes && javac -d classes Main.java' }
+    }
+    stage('Analysis and Quality Gate') {
+      steps {
+        withSonarQubeEnv('sonar') {
+          withCredentials([string(credentialsId: 'sonar-token-new', variable: 'MY_TOKEN')]) {
+            sh '''
+              curl -fsSLo /tmp/scanner-$BUILD_NUMBER.zip https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-8.5.0.16571-linux-x64.zip
+              unzip -qo /tmp/scanner-$BUILD_NUMBER.zip -d /tmp/scanner-$BUILD_NUMBER
+              /tmp/scanner-$BUILD_NUMBER/sonar-scanner-8.5.0.16571-linux-x64/bin/sonar-scanner \
+                -Dsonar.projectKey=Simple-java \
+                -Dsonar.sources=Main.java \
+                -Dsonar.java.binaries=classes \
+                -Dsonar.token=$MY_TOKEN \
+                -Dsonar.qualitygate.wait=true
+            '''
+          }
+        }
+      }
+    }
+  }
+}
+
